@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Students — ScholarAdmin{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+  <!-- Vibrant Page Hero -->
+  <section class="sa-hero d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="sa-hero-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Student Directory</h2>
+        <p class="sa-hero-subtitle">Search by Student ID or partial name, inspect profiles, edit contact details, or remove records.</p>
+      </div>
+    </div>
+    <a href="{{ url_for('students.create_student') }}" class="btn bg-white text-primary fw-semibold px-3 py-2 shadow-sm flex-shrink-0">
+      <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+      <span>Add Student</span>
+    </a>
+  </section>
+
+  <!-- Search & Directory Card -->
+  <section class="sa-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3" style="border-color: var(--sa-outline-variant) !important;">
+      <form method="get" action="{{ url_for('students.list_students') }}" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 480px;">
+        <div class="sa-input-icon-wrap flex-grow-1">
+          <span class="sa-input-icon-left"><i class="bi bi-search" aria-hidden="true"></i></span>
+          <input type="search" name="q" value="{{ search_query }}" placeholder="Search by Student ID or name..." aria-label="Search by Student ID or name" class="form-control sa-input-with-left">
+        </div>
+        <button type="submit" class="btn btn-sa-primary px-3">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('students.list_students') }}" class="btn btn-sa-outline px-3">Clear</a>
+        {% endif %}
+      </form>
+      <span class="tabular-nums" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+        Showing {{ students|length }} student{{ '' if students|length == 1 else 's' }}
+      </span>
+    </div>
+
+    {% if students %}
+      <div class="table-responsive">
+        <table class="table sa-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Student ID</th>
+              <th scope="col">Full Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Reg. Date</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+              <tr>
+                <td class="tabular-nums fw-semibold text-primary">{{ student.student_code }}</td>
+                <td class="fw-semibold">{{ student.name }}</td>
+                <td style="color: var(--sa-on-surface-muted);">{{ student.email }}</td>
+                <td class="tabular-nums">{{ student.phone or '—' }}</td>
+                <td class="tabular-nums">{{ student.registration_date }}</td>
+                <td class="text-end">
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <button type="button"
+                            class="btn btn-sm btn-sa-outline d-inline-flex align-items-center gap-1"
+                            onclick="openViewStudentModal('{{ url_for('students.view_student_json', student_id=student.student_id) }}')">
+                      <i class="bi bi-eye" aria-hidden="true"></i><span>View</span>
+                    </button>
+                    <a href="{{ url_for('students.edit_student', student_id=student.student_id) }}"
+                       class="btn btn-sm btn-sa-outline text-primary d-inline-flex align-items-center gap-1">
+                      <i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span>
+                    </a>
+                    <button type="button"
+                            class="btn btn-sm btn-sa-danger d-inline-flex align-items-center gap-1"
+                            onclick="openDeleteStudentModal('{{ student.name|e }}', '{{ student.student_code|e }}', '{{ url_for('students.delete_student', student_id=student.student_id) }}')">
+                      <i class="bi bi-trash3" aria-hidden="true"></i><span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-5 text-center d-flex flex-column align-items-center gap-2">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: var(--sa-surface-subtle); color: var(--sa-primary);">
+          <i class="bi {{ 'bi-search' if search_query else 'bi-people' }} fs-4" aria-hidden="true"></i>
+        </div>
+        {% if search_query %}
+          <h3 class="fw-semibold mb-0" style="font-size: 16px;">No matching students found</h3>
+          <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+            No student matched "{{ search_query }}". Try a different Student ID or partial name.
+          </p>
+          <a href="{{ url_for('students.list_students') }}" class="btn btn-sa-outline px-3">Clear Search</a>
+        {% else %}
+          <h3 class="fw-semibold mb-0" style="font-size: 16px;">No students registered yet</h3>
+          <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+            Register your first student to start assigning courses, tracking attendance, and recording marks.
+          </p>
+          <a href="{{ url_for('students.create_student') }}" class="btn btn-sa-primary px-3">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register First Student
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- View Student Profile Modal -->
+  <div class="modal fade" id="viewStudentModal" tabindex="-1" aria-labelledby="viewStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-header border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+          <div>
+            <h2 class="modal-title fw-bold mb-0" id="viewStudentModalLabel" style="font-size: 18px;">Student Profile</h2>
+            <div id="modal-student-code" class="tabular-nums" style="font-size: 13px; color: var(--sa-on-surface-muted);"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body d-flex flex-column gap-2">
+          <div><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Full Name</div><div id="modal-student-name" class="fw-semibold"></div></div>
+          <div><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Email</div><div id="modal-student-email"></div></div>
+          <div class="row g-2">
+            <div class="col-6"><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Phone</div><div id="modal-student-phone" class="tabular-nums"></div></div>
+            <div class="col-6"><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Registration Date</div><div id="modal-student-regdate" class="tabular-nums"></div></div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6"><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Date of Birth</div><div id="modal-student-dob" class="tabular-nums"></div></div>
+            <div class="col-6"><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Gender</div><div id="modal-student-gender"></div></div>
+          </div>
+          <div><div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Address</div><div id="modal-student-address"></div></div>
+          <div>
+            <div class="fw-semibold mb-1" style="font-size: 12px; color: var(--sa-on-surface-muted);">Enrolled Courses</div>
+            <div id="modal-student-courses" class="d-flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light border-top" style="border-color: var(--sa-outline-variant) !important;">
+          <button type="button" class="btn btn-sa-primary px-4" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Student Confirmation Modal -->
+  <div class="modal fade" id="deleteStudentModal" tabindex="-1" aria-labelledby="deleteStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-header border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: var(--sa-danger-container); color: var(--sa-danger);">
+              <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            </span>
+            <h2 class="modal-title fw-bold mb-0" id="deleteStudentModalLabel" style="font-size: 17px;">Delete Student Record?</h2>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0" style="color: var(--sa-on-surface-muted);">
+            Are you sure you want to delete <strong id="delete-student-label" class="text-dark"></strong>?
+            This permanently removes their enrollments, attendance, and marks records.
+          </p>
+        </div>
+        <div class="modal-footer bg-light border-top" style="border-color: var(--sa-outline-variant) !important;">
+          <button type="button" class="btn btn-sa-outline px-3" data-bs-dismiss="modal">Cancel</button>
+          <form id="delete-student-form" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sa-danger px-3 d-inline-flex align-items-center gap-1">
+              <i class="bi bi-trash3" aria-hidden="true"></i><span>Delete Record</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openViewStudentModal(jsonUrl) {
+    fetch(jsonUrl, { headers: { "Accept": "application/json" } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("Failed to load student details.");
+        return resp.json();
+      })
+      .then(function (data) {
+        document.getElementById("modal-student-code").textContent = data.student_code;
+        document.getElementById("modal-student-name").textContent = data.name;
+        document.getElementById("modal-student-email").textContent = data.email;
+        document.getElementById("modal-student-phone").textContent = data.phone;
+        document.getElementById("modal-student-regdate").textContent = data.registration_date;
+        document.getElementById("modal-student-dob").textContent = data.date_of_birth;
+        document.getElementById("modal-student-gender").textContent = data.gender;
+        document.getElementById("modal-student-address").textContent = data.address;
+
+        const coursesWrap = document.getElementById("modal-student-courses");
+        coursesWrap.innerHTML = "";
+        if (data.courses && data.courses.length > 0) {
+          data.courses.forEach(function (label) {
+            const span = document.createElement("span");
+            span.className = "sa-badge-primary";
+            span.textContent = label;
+            coursesWrap.appendChild(span);
+          });
+        } else {
+          const empty = document.createElement("span");
+          empty.style.fontSize = "13px";
+          empty.style.color = "var(--sa-on-surface-muted)";
+          empty.textContent = "Not enrolled in any course yet.";
+          coursesWrap.appendChild(empty);
+        }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("viewStudentModal")).show();
+      })
+      .catch(function (err) {
+        alert(err.message);
+      });
+  }
+
+  function openDeleteStudentModal(name, code, deleteUrl) {
+    document.getElementById("delete-student-label").textContent = `${name} (${code})`;
+    document.getElementById("delete-student-form").action = deleteUrl;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteStudentModal")).show();
+  }
+</script>
+{% endblock %}

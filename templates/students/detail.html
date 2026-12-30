@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} — ScholarAdmin{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+  <div class="mx-auto w-100" style="max-width: 820px;">
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+      <a href="{{ url_for('students.list_students') }}" class="text-decoration-none fw-semibold text-primary d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back to Students</span>
+      </a>
+      <a href="{{ url_for('students.edit_student', student_id=student.student_id) }}" class="btn btn-sa-primary px-3">
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i> Edit Student
+      </a>
+    </div>
+
+    <section class="sa-card p-4 d-flex flex-column gap-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+        <div>
+          <span class="sa-badge-primary tabular-nums">{{ student.student_code }}</span>
+          <h2 class="fw-bold mb-0 mt-2" style="font-size: 22px;">{{ student.name }}</h2>
+        </div>
+        <div style="font-size: 13px; color: var(--sa-on-surface-muted);" class="tabular-nums">
+          Registered on {{ student.registration_date }}
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Email Address</div>
+          <div>{{ student.email }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Phone Number</div>
+          <div class="tabular-nums">{{ student.phone or 'Not provided' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Date of Birth</div>
+          <div class="tabular-nums">{{ student.date_of_birth or 'Not provided' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Gender</div>
+          <div>{{ student.gender or 'Not specified' }}</div>
+        </div>
+        <div class="col-12">
+          <div class="fw-semibold" style="font-size: 12px; color: var(--sa-on-surface-muted);">Residential Address</div>
+          <div>{{ student.address or 'Not provided' }}</div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-top" style="border-color: var(--sa-outline-variant) !important;">
+        <h3 class="fw-semibold mb-2" style="font-size: 15px;">Enrolled Courses</h3>
+        {% if enrolled_courses %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for course in enrolled_courses %}
+              <span class="sa-badge-primary">{{ course.course_code }} — {{ course.course_name }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="mb-0" style="font-size: 13px; color: var(--sa-on-surface-muted);">Not enrolled in any course yet.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

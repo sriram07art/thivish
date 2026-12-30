@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ScholarAdmin{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+  <!-- Vibrant Page Hero Banner -->
+  <section class="sa-hero d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="sa-hero-icon"><i class="bi bi-speedometer2" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Academic Overview</h2>
+        <p class="sa-hero-subtitle">Live summary of students, courses, and daily attendance records.</p>
+      </div>
+    </div>
+    <a href="{{ url_for('students.create_student') }}" class="btn bg-white text-primary fw-semibold px-3 py-2 shadow-sm flex-shrink-0">
+      <i class="bi bi-person-plus me-1" aria-hidden="true"></i>
+      <span>Register Student</span>
+    </a>
+  </section>
+
+  <!-- KPI Summary Cards (3-column grid) -->
+  <section aria-label="Summary metrics" class="row g-4">
+    <div class="col-md-4">
+      <article class="sa-card sa-card-top-primary p-4 h-100 d-flex flex-column justify-content-between gap-3">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <div>
+            <div class="fw-semibold text-uppercase" style="font-size: 12px; color: var(--sa-on-surface-muted);">Total Students</div>
+            <div class="sa-kpi-value tabular-nums">{{ total_students }}</div>
+          </div>
+          <span class="sa-kpi-icon" style="background: var(--sa-primary-container); color: var(--sa-primary);">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+          </span>
+        </div>
+        <a href="{{ url_for('students.list_students') }}" class="text-decoration-none fw-semibold text-primary d-inline-flex align-items-center gap-1" style="font-size: 13px;">
+          <span>View student directory</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </article>
+    </div>
+
+    <div class="col-md-4">
+      <article class="sa-card sa-card-top-warning p-4 h-100 d-flex flex-column justify-content-between gap-3">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <div>
+            <div class="fw-semibold text-uppercase" style="font-size: 12px; color: var(--sa-on-surface-muted);">Total Courses</div>
+            <div class="sa-kpi-value tabular-nums">{{ total_courses }}</div>
+          </div>
+          <span class="sa-kpi-icon" style="background: var(--sa-warning-container); color: var(--sa-warning);">
+            <i class="bi bi-book-fill" aria-hidden="true"></i>
+          </span>
+        </div>
+        <a href="{{ url_for('courses.list_courses') }}" class="text-decoration-none fw-semibold text-primary d-inline-flex align-items-center gap-1" style="font-size: 13px;">
+          <span>Manage courses &amp; enrollments</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </article>
+    </div>
+
+    <div class="col-md-4">
+      <article class="sa-card sa-card-top-success p-4 h-100 d-flex flex-column justify-content-between gap-3">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <div>
+            <div class="fw-semibold text-uppercase" style="font-size: 12px; color: var(--sa-on-surface-muted);">Attendance Records</div>
+            <div class="sa-kpi-value tabular-nums">{{ total_attendance }}</div>
+          </div>
+          <span class="sa-kpi-icon" style="background: var(--sa-success-container); color: var(--sa-success);">
+            <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+          </span>
+        </div>
+        <a href="{{ url_for('attendance.index') }}" class="text-decoration-none fw-semibold text-primary d-inline-flex align-items-center gap-1" style="font-size: 13px;">
+          <span>Mark daily attendance</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </article>
+    </div>
+  </section>
+
+  <!-- Recent 5 Student Registrations -->
+  <section class="sa-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between gap-2" style="border-color: var(--sa-outline-variant) !important;">
+      <div>
+        <h3 class="fw-semibold mb-0" style="font-size: 16px;">Recent Student Registrations</h3>
+        <div style="font-size: 13px; color: var(--sa-on-surface-muted);">Five most recently added student records</div>
+      </div>
+      <a href="{{ url_for('students.list_students') }}" class="text-decoration-none fw-semibold text-primary">View All</a>
+    </div>
+
+    {% if recent_students %}
+      <div class="table-responsive">
+        <table class="table sa-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Student ID</th>
+              <th scope="col">Full Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Registered On</th>
+              <th scope="col">Enrolled Course(s)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in recent_students %}
+              <tr>
+                <td class="tabular-nums fw-semibold text-primary">{{ student.student_code }}</td>
+                <td class="fw-semibold">{{ student.name }}</td>
+                <td style="color: var(--sa-on-surface-muted);">{{ student.email }}</td>
+                <td class="tabular-nums">{{ student.registration_date }}</td>
+                <td>
+                  {% if student.enrolled_courses %}
+                    {% for course_label in student.enrolled_courses.split(' | ') %}
+                      <span class="sa-badge-primary me-1 mb-1 d-inline-block">{{ course_label }}</span>
+                    {% endfor %}
+                  {% else %}
+                    <span style="font-size: 13px; color: var(--sa-on-surface-muted);">Not enrolled</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-5 text-center d-flex flex-column align-items-center gap-2">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+          <i class="bi bi-people fs-4" aria-hidden="true"></i>
+        </div>
+        <h4 class="fw-semibold mb-0" style="font-size: 16px;">No student registrations yet</h4>
+        <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted); max-width: 420px;">
+          Database counts are currently 0. Register your first student to start managing courses, attendance, and marks.
+        </p>
+        <a href="{{ url_for('students.create_student') }}" class="btn btn-sa-primary px-3">
+          <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register First Student
+        </a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

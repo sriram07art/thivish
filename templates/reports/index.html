@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; PDF Export — ScholarAdmin{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+  <!-- Vibrant Page Hero -->
+  <section class="sa-hero d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="sa-hero-icon"><i class="bi bi-file-earmark-bar-graph-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Academic Reports &amp; PDF Export</h2>
+        <p class="sa-hero-subtitle">Preview student, attendance, and marks reports on screen or export as ReportLab PDF.</p>
+      </div>
+    </div>
+
+    {% if rows and not error_alert %}
+      <a href="{{ url_for('reports.download_pdf', report_type=report_type, course_id=course_id or '', student_id=student_id or '', start_date=start_date, end_date=end_date) }}"
+         class="btn bg-white text-primary fw-semibold px-3 py-2 shadow-sm flex-shrink-0">
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+        <span>Download PDF</span>
+      </a>
+    {% else %}
+      <button type="button" class="btn bg-white text-secondary fw-semibold px-3 py-2 shadow-sm flex-shrink-0" disabled title="No matching records to export">
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+        <span>Download PDF</span>
+      </button>
+    {% endif %}
+  </section>
+
+  {% if error_alert %}
+    <div role="alert" class="sa-alert-danger p-3 d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+      <span class="fw-semibold">{{ error_alert }}</span>
+    </div>
+  {% endif %}
+
+  <!-- Report Filter Card -->
+  <section class="sa-card sa-card-top-primary p-4">
+    <form method="get" action="{{ url_for('reports.index') }}" class="row g-3 align-items-end">
+      <div class="col-sm-6 col-lg-3">
+        <label for="rep-type" class="form-label fw-semibold">Report Type</label>
+        <select id="rep-type" name="report_type" class="form-select">
+          <option value="attendance" {% if report_type == 'attendance' %}selected{% endif %}>Attendance Report</option>
+          <option value="student" {% if report_type == 'student' %}selected{% endif %}>Student Information Report</option>
+          <option value="marks" {% if report_type == 'marks' %}selected{% endif %}>Marks &amp; Results Report</option>
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="rep-course" class="form-label fw-semibold">Course</label>
+        <select id="rep-course" name="course_id" class="form-select">
+          <option value="">All Courses</option>
+          {% for c in courses %}
+            <option value="{{ c.course_id }}" {% if course_id == c.course_id %}selected{% endif %}>
+              {{ c.course_code }} — {{ c.course_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="rep-student" class="form-label fw-semibold">Student (Marks)</label>
+        <select id="rep-student" name="student_id" class="form-select">
+          <option value="">All Students</option>
+          {% for s in students %}
+            <option value="{{ s.student_id }}" {% if student_id == s.student_id %}selected{% endif %}>
+              {{ s.student_code }} — {{ s.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="rep-start" class="form-label fw-semibold">Start Date</label>
+        <input id="rep-start" name="start_date" type="date" value="{{ start_date }}" class="form-control tabular-nums">
+      </div>
+
+      <div class="col-sm-6 col-lg-2">
+        <label for="rep-end" class="form-label fw-semibold">End Date</label>
+        <input id="rep-end" name="end_date" type="date" value="{{ end_date }}" class="form-control tabular-nums">
+      </div>
+
+      <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top" style="border-color: var(--sa-outline-variant) !important;">
+        <a href="{{ url_for('reports.index') }}" class="btn btn-sa-outline px-3">Reset Filters</a>
+        <button type="submit" class="btn btn-sa-primary px-4 d-inline-flex align-items-center gap-2">
+          <i class="bi bi-funnel" aria-hidden="true"></i>
+          <span>Generate Preview</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- On-Screen Report Preview -->
+  <section class="sa-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: var(--sa-outline-variant) !important;">
+      <div>
+        <h3 class="fw-semibold mb-0" style="font-size: 16px;">
+          {% if report_type == 'student' %}
+            Report Preview — Student Information ({{ course_label }})
+          {% elif report_type == 'marks' %}
+            Report Preview — Marks &amp; Results ({{ student_label }} | {{ course_label }})
+          {% else %}
+            Report Preview — Attendance Summary ({{ course_label }})
+          {% endif %}
+        </h3>
+        <div class="tabular-nums" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+          {% if report_type == 'attendance' %}
+            Period: {{ start_date or 'Beginning' }} to {{ end_date or today_iso }}
+          {% else %}
+            Total rows: {{ rows|length }}
+          {% endif %}
+        </div>
+      </div>
+      <span class="sa-badge-primary tabular-nums">{{ rows|length }} row{{ '' if rows|length == 1 else 's' }}</span>
+    </div>
+
+    {% if rows and not error_alert %}
+      <div class="table-responsive">
+        {% if report_type == 'student' %}
+          <table class="table sa-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Student ID</th>
+                <th scope="col">Full Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Reg. Date</th>
+                <th scope="col">Enrolled Courses</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rows %}
+                <tr>
+                  <td class="tabular-nums fw-semibold text-primary">{{ r.student_code }}</td>
+                  <td class="fw-semibold">{{ r.name }}</td>
+                  <td style="color: var(--sa-on-surface-muted);">{{ r.email }}</td>
+                  <td class="tabular-nums">{{ r.phone or '—' }}</td>
+                  <td class="tabular-nums">{{ r.registration_date }}</td>
+                  <td>{{ r.enrolled_courses or 'None' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% elif report_type == 'marks' %}
+          <table class="table sa-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Student ID</th>
+                <th scope="col">Full Name</th>
+                <th scope="col">Course</th>
+                <th scope="col">Subjects</th>
+                <th scope="col">Total</th>
+                <th scope="col">Average</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rows %}
+                <tr>
+                  <td class="tabular-nums fw-semibold text-primary">{{ r.student_code }}</td>
+                  <td class="fw-semibold">{{ r.name }}</td>
+                  <td>{{ r.course_code }} — {{ r.course_name }}</td>
+                  <td style="font-size: 13px;">{{ r.subject_breakdown or 'No marks entered' }}</td>
+                  <td class="tabular-nums">
+                    {% if r.subject_count %}{{ "%.1f"|format(r.total) }} / {{ r.max_total }}{% else %}—{% endif %}
+                  </td>
+                  <td class="tabular-nums">
+                    {% if r.average is not none %}{{ "%.1f"|format(r.average) }}%{% else %}N/A{% endif %}
+                  </td>
+                  <td>
+                    {% if r.overall_result == 'Pass' %}
+                      <span class="sa-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Pass</span>
+                    {% elif r.overall_result == 'Fail' %}
+                      <span class="sa-badge-danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Fail</span>
+                    {% else %}
+                      <span class="badge bg-light text-secondary border">N/A</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <table class="table sa-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Student ID</th>
+                <th scope="col">Full Name</th>
+                <th scope="col">Course</th>
+                <th scope="col">Present</th>
+                <th scope="col">Recorded</th>
+                <th scope="col">Attendance %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rows %}
+                <tr>
+                  <td class="tabular-nums fw-semibold text-primary">{{ r.student_code }}</td>
+                  <td class="fw-semibold">{{ r.name }}</td>
+                  <td>{{ r.course_code }} — {{ r.course_name }}</td>
+                  <td class="tabular-nums">{{ r.present_days }}</td>
+                  <td class="tabular-nums">{{ r.recorded_days }}</td>
+                  <td>
+                    {% if r.percentage is none %}
+                      <span class="badge bg-light text-secondary border">N/A</span>
+                    {% elif r.percentage >= 75 %}
+                      <span class="sa-badge-success tabular-nums">{{ "%.1f"|format(r.percentage) }}% — {{ r.standing }}</span>
+                    {% else %}
+                      <span class="sa-badge-danger tabular-nums">{{ "%.1f"|format(r.percentage) }}% — {{ r.standing }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="p-5 text-center d-flex flex-column align-items-center gap-2">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+          <i class="bi bi-file-earmark-x fs-4" aria-hidden="true"></i>
+        </div>
+        <h4 class="fw-semibold mb-0" style="font-size: 16px;">No records match the selected filters</h4>
+        <p class="mb-0" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+          Adjust the report type, course, or date range and click Generate Preview. No PDF file was created.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — ScholarAdmin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D4ED8'/%3E%3Cpath d='M32 16L10 26l22 10 22-10-22-10zm-14 15.5V41c0 4.5 6.3 8 14 8s14-3.5 14-8v-9.5l-14 6.4-14-6.4z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+  <main class="sa-login-wrapper">
+    <div class="sa-login-card row g-0">
+      <!-- Left Vibrant Showcase Panel -->
+      <section aria-label="Portal overview" class="col-lg-5 sa-login-showcase p-4 p-lg-5 d-flex flex-column justify-content-between gap-4">
+        <div class="d-flex flex-column gap-4">
+          <div class="d-flex align-items-center gap-3">
+            <span class="sa-brand-icon" style="width: 44px; height: 44px; font-size: 1.25rem;">
+              <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h1 class="mb-0 fw-semibold text-white" style="font-size: 20px;">ScholarAdmin</h1>
+              <p class="mb-0" style="font-size: 13px; color: var(--sa-primary-container);">Academic Operations Portal</p>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="fw-bold text-white mb-2" style="font-size: 32px; line-height: 40px; letter-spacing: -0.5px;">
+              Student records, unified.
+            </h2>
+            <p class="mb-0" style="color: var(--sa-primary-container);">
+              Manage enrollments, daily attendance, subject marks, and instant PDF reports from one focused workspace.
+            </p>
+          </div>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          <div class="sa-login-feature-box d-flex align-items-center gap-3 px-3 py-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:32px;height:32px;background:var(--sa-success-container);color:var(--sa-success);">
+              <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+            </span>
+            <div>
+              <div class="fw-semibold text-white">Live Attendance Tracking</div>
+              <div style="font-size: 12px; color: var(--sa-primary-container);">Instant Present / Absent percentage</div>
+            </div>
+          </div>
+
+          <div class="sa-login-feature-box d-flex align-items-center gap-3 px-3 py-2">
+            <span class="rounded d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:32px;height:32px;background:var(--sa-warning-container);color:var(--sa-warning);">
+              <i class="bi bi-award-fill" aria-hidden="true"></i>
+            </span>
+            <div>
+              <div class="fw-semibold text-white">Automated Pass / Fail</div>
+              <div style="font-size: 12px; color: var(--sa-primary-container);">Real-time totals, averages &amp; PDFs</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sign-In Form Panel -->
+      <section class="col-lg-7 bg-white p-4 p-sm-5 d-flex flex-column justify-content-center gap-3">
+        <div>
+          <span class="sa-badge-primary d-inline-flex align-items-center gap-1 mb-2">
+            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+            <span>Administrator Access</span>
+          </span>
+          <h2 class="fw-bold mb-1" style="font-size: 24px;">Sign in to ScholarAdmin</h2>
+          <p class="mb-0" style="color: var(--sa-on-surface-muted);">
+            Enter your administrator credentials to manage academic records.
+          </p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert {{ 'sa-alert-danger' if category in ('danger', 'error') else 'sa-alert-success' }} alert-dismissible fade show d-flex align-items-center gap-2 mb-0 py-2 px-3" role="status">
+                <i class="bi {{ 'bi-exclamation-octagon-fill text-danger' if category in ('danger', 'error') else 'bi-check-circle-fill text-success' }}"></i>
+                <span class="fw-semibold flex-grow-1">{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if error_message %}
+          <div id="login-error-alert" role="alert" class="sa-alert-danger d-flex align-items-start gap-2 px-3 py-2">
+            <i class="bi bi-exclamation-octagon-fill text-danger mt-1" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">Invalid username or password</div>
+              <div style="font-size: 13px;">{{ error_message }}</div>
+            </div>
+            <button type="button" class="btn-close" onclick="this.parentElement.remove()" aria-label="Dismiss error"></button>
+          </div>
+        {% endif %}
+
+        <form id="login-form" method="post" action="{{ url_for('auth.login') }}" class="d-flex flex-column gap-3" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+          {% endif %}
+
+          <div>
+            <label for="username" class="form-label fw-semibold mb-1">Username</label>
+            <div class="sa-input-icon-wrap">
+              <span class="sa-input-icon-left"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
+              <input id="username" name="username" type="text" value="{{ entered_username or '' }}" placeholder="Enter admin username" required autocomplete="username" class="form-control sa-input-with-left py-2 {% if field_errors.get('username') %}is-invalid{% endif %}">
+            </div>
+            <div id="username-client-error" class="text-danger mt-1 {% if not field_errors.get('username') %}d-none{% endif %}" style="font-size: 13px;">
+              {{ field_errors.get('username', 'Username is required.') }}
+            </div>
+          </div>
+
+          <div>
+            <label for="password" class="form-label fw-semibold mb-1">Password</label>
+            <div class="sa-input-icon-wrap">
+              <span class="sa-input-icon-left"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+              <input id="password" name="password" type="password" value="" placeholder="Enter password" required autocomplete="current-password" class="form-control sa-input-with-left sa-input-with-right py-2 {% if field_errors.get('password') %}is-invalid{% endif %}">
+              <button type="button" class="sa-pw-toggle" onclick="togglePasswordVisibility('password', 'pw-eye-icon')" aria-label="Toggle password visibility">
+                <i id="pw-eye-icon" class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div id="password-client-error" class="text-danger mt-1 {% if not field_errors.get('password') %}d-none{% endif %}" style="font-size: 13px;">
+              {{ field_errors.get('password', 'Password is required.') }}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-sa-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2 mt-1">
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+            <span>Sign In to Portal</span>
+          </button>
+        </form>
+
+        <p class="mb-0 pt-3 border-top" style="font-size: 13px; color: var(--sa-on-surface-muted); border-color: var(--sa-outline-variant) !important;">
+          Protected by Flask session authentication &amp; CSRF validation.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

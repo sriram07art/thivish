@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Marks &amp; Results — ScholarAdmin{% endblock %}
+{% block page_title %}Marks &amp; Results{% endblock %}
+
+{% block content %}
+  <!-- Vibrant Page Hero -->
+  <section class="sa-hero d-flex align-items-center gap-3">
+    <span class="sa-hero-icon" style="color: var(--sa-warning);">
+      <i class="bi bi-award-fill" aria-hidden="true"></i>
+    </span>
+    <div>
+      <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Enter &amp; Update Marks</h2>
+      <p class="sa-hero-subtitle">Marks must be between 0 and 100. Pass requires at least 40 out of 100 in every subject.</p>
+    </div>
+  </section>
+
+  {% if error_alert %}
+    <div role="alert" class="sa-alert-danger p-3 d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+      <span class="fw-semibold">{{ error_alert }}</span>
+    </div>
+  {% endif %}
+
+  <div id="marks-client-error" role="alert" class="sa-alert-danger p-3 d-flex align-items-center gap-2 d-none">
+    <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+    <span class="fw-semibold">Marks must be numeric values strictly between 0 and 100.</span>
+  </div>
+
+  {% if students %}
+    <!-- Student & Enrolled Course Selector -->
+    <section class="sa-card sa-card-top-primary p-4">
+      <form id="marks-selector-form" method="get" action="{{ url_for('marks.index') }}" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label for="marks-student" class="form-label fw-semibold">Student</label>
+          <select id="marks-student" name="student_id" class="form-select" onchange="document.getElementById('marks-selector-form').submit()">
+            {% for s in students %}
+              <option value="{{ s.student_id }}" {% if selected_student and s.student_id == selected_student.student_id %}selected{% endif %}>
+                {{ s.student_code }} — {{ s.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-5">
+          <label for="marks-course" class="form-label fw-semibold">Enrolled Course</label>
+          {% if enrolled_courses %}
+            <select id="marks-course" name="course_id" class="form-select" onchange="document.getElementById('marks-selector-form').submit()">
+              {% for ec in enrolled_courses %}
+                <option value="{{ ec.course_id }}" {% if selected_enrollment and ec.course_id == selected_enrollment.course_id %}selected{% endif %}>
+                  {{ ec.course_code }} — {{ ec.course_name }}
+                </option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <select id="marks-course" class="form-select" disabled>
+              <option>No enrolled courses for this student</option>
+            </select>
+          {% endif %}
+        </div>
+
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sa-outline w-100 py-2">Load</button>
+        </div>
+      </form>
+    </section>
+
+    {% if selected_enrollment %}
+      <div class="row g-4 align-items-start">
+        <!-- Marks Entry Table -->
+        <div class="col-lg-8">
+          <section class="sa-card overflow-hidden">
+            <div class="px-4 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: var(--sa-outline-variant) !important;">
+              <div>
+                <h3 class="fw-semibold mb-0" style="font-size: 16px;">
+                  {{ selected_student.student_code }} {{ selected_student.name }} — {{ selected_enrollment.course_code }}
+                </h3>
+                <div style="font-size: 13px; color: var(--sa-on-surface-muted);">{{ selected_enrollment.course_name }}</div>
+              </div>
+              <button type="button" id="add-subject-row-btn" class="btn btn-sm btn-sa-outline text-primary d-inline-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Add Subject</span>
+              </button>
+            </div>
+
+            <form method="post" action="{{ url_for('marks.index') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="student_id" value="{{ selected_student.student_id }}">
+              <input type="hidden" name="course_id" value="{{ selected_enrollment.course_id }}">
+
+              <div class="table-responsive">
+                <table class="table sa-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Subject</th>
+                      <th scope="col">Marks (0–100)</th>
+                      <th scope="col">Subject Status</th>
+                      <th scope="col" class="text-end">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody id="marks-tbody">
+                    {% if marks_rows %}
+                      {% for row in marks_rows %}
+                        <tr class="mark-row">
+                          <td>
+                            <input type="text" name="subject[]" required maxlength="120"
+                                   value="{{ row.subject }}" placeholder="Subject name"
+                                   class="form-control subject-input">
+                          </td>
+                          <td>
+                            <input type="number" name="marks_obtained[]" min="0" max="100" step="0.5" required
+                                   value="{{ row.marks_obtained }}"
+                                   class="form-control mark-input tabular-nums" style="max-width: 130px;">
+                          </td>
+                          <td class="status-cell">
+                            {% if row.marks_obtained is number and row.marks_obtained >= 40 %}
+                              <span class="sa-badge-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Pass</span>
+                            {% elif row.marks_obtained is number %}
+                              <span class="sa-badge-danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> Fail</span>
+                            {% else %}
+                              <span class="badge bg-light text-secondary border">Pending</span>
+                            {% endif %}
+                          </td>
+                          <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-sa-outline text-danger remove-subject-btn" title="Remove row">
+                              <i class="bi bi-trash3" aria-hidden="true"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    {% else %}
+                      <tr class="mark-row">
+                        <td>
+                          <input type="text" name="subject[]" required maxlength="120"
+                                 placeholder="e.g. Core Theory" class="form-control subject-input">
+                        </td>
+                        <td>
+                          <input type="number" name="marks_obtained[]" min="0" max="100" step="0.5" required
+                                 placeholder="0 - 100" class="form-control mark-input tabular-nums" style="max-width: 130px;">
+                        </td>
+                        <td class="status-cell">
+                          <span class="badge bg-light text-secondary border">Pending</span>
+                        </td>
+                        <td class="text-end">
+                          <button type="button" class="btn btn-sm btn-sa-outline text-danger remove-subject-btn" title="Remove row">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    {% endif %}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="p-3 bg-light border-top d-flex justify-content-end" style="border-color: var(--sa-outline-variant) !important;">
+                <button type="submit" class="btn btn-sa-primary px-4 d-inline-flex align-items-center gap-2">
+                  <i class="bi bi-save" aria-hidden="true"></i>
+                  <span>Update Marks</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Result Summary Card -->
+        <div class="col-lg-4">
+          <section class="sa-card {{ 'sa-card-top-danger' if summary.overall_result == 'Fail' else 'sa-card-top-success' }} p-4 d-flex flex-column gap-3">
+            <h3 class="fw-semibold mb-0 pb-2 border-bottom" style="font-size: 16px; border-color: var(--sa-outline-variant) !important;">
+              Result Summary
+            </h3>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <span style="color: var(--sa-on-surface-muted);">Total Marks</span>
+              <span id="live-total-marks" class="fw-bold tabular-nums" style="font-size: 20px;">
+                {{ "%.1f"|format(summary.total) if summary.subject_count else 0 }} / {{ summary.max_total }}
+              </span>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <span style="color: var(--sa-on-surface-muted);">Average</span>
+              <span id="live-avg-marks" class="fw-bold tabular-nums" style="font-size: 20px;">
+                {{ "%.1f"|format(summary.average) ~ '%' if summary.average is not none else 'N/A' }}
+              </span>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--sa-outline-variant) !important;">
+              <span class="fw-semibold">Overall Result</span>
+              <span id="live-overall-badge"
+                    class="{{ 'sa-badge-solid-success' if summary.overall_result == 'Pass' else ('sa-badge-solid-danger' if summary.overall_result == 'Fail' else 'badge bg-light text-secondary border px-3 py-2') }}">
+                {% if summary.overall_result == 'Pass' %}
+                  <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Pass
+                {% elif summary.overall_result == 'Fail' %}
+                  <i class="bi bi-x-circle-fill" aria-hidden="true"></i> Fail
+                {% else %}
+                  Pending
+                {% endif %}
+              </span>
+            </div>
+
+            <p class="mb-0" style="font-size: 12px; color: var(--sa-on-surface-muted);">
+              Calculated automatically from saved subject scores (Pass requires &ge; 40/100 in every subject).
+            </p>
+          </section>
+        </div>
+      </div>
+    {% else %}
+      <section class="sa-card p-5 text-center d-flex flex-column align-items-center gap-2">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+          <i class="bi bi-journal-x fs-4" aria-hidden="true"></i>
+        </div>
+        <h3 class="fw-semibold mb-0" style="font-size: 16px;">{{ selected_student.name }} has no enrolled courses</h3>
+        <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">Assign a course to this student before entering subject marks.</p>
+        <a href="{{ url_for('courses.list_courses') }}" class="btn btn-sa-primary px-3">Assign Course</a>
+      </section>
+    {% endif %}
+  {% else %}
+    <section class="sa-card p-5 text-center d-flex flex-column align-items-center gap-2">
+      <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+        <i class="bi bi-people fs-4" aria-hidden="true"></i>
+      </div>
+      <h3 class="fw-semibold mb-0" style="font-size: 16px;">No students registered yet</h3>
+      <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">Register students and enroll them in courses before recording marks.</p>
+      <a href="{{ url_for('students.create_student') }}" class="btn btn-sa-primary px-3">Register Student</a>
+    </section>
+  {% endif %}
+{% endblock %}

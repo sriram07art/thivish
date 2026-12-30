@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Courses &amp; Enrollments — ScholarAdmin{% endblock %}
+{% block page_title %}Courses{% endblock %}
+
+{% block content %}
+  {% if error_alert %}
+    <div role="alert" class="sa-alert-danger p-3 d-flex align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill text-danger" aria-hidden="true"></i>
+        <span class="fw-semibold">{{ error_alert }}</span>
+      </div>
+      <button type="button" class="btn-close" onclick="this.parentElement.remove()" aria-label="Dismiss"></button>
+    </div>
+  {% endif %}
+
+  <!-- Vibrant Page Hero -->
+  <section class="sa-hero d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="sa-hero-icon"><i class="bi bi-book-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Courses &amp; Student Enrollments</h2>
+        <p class="sa-hero-subtitle">Maintain the course catalog and assign students to active courses.</p>
+      </div>
+    </div>
+    <button type="button" class="btn bg-white text-primary fw-semibold px-3 py-2 shadow-sm flex-shrink-0"
+            data-bs-toggle="modal" data-bs-target="#addCourseModal">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+      <span>Add Course</span>
+    </button>
+  </section>
+
+  <!-- Catalog + Assign Panel -->
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-8">
+      <section class="sa-card overflow-hidden">
+        <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: var(--sa-outline-variant) !important;">
+          <h3 class="fw-semibold mb-0" style="font-size: 16px;">Course Catalog</h3>
+          <span class="sa-badge-primary tabular-nums">{{ courses|length }} course{{ '' if courses|length == 1 else 's' }}</span>
+        </div>
+
+        {% if courses %}
+          <div class="table-responsive">
+            <table class="table sa-table align-middle">
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Course Name</th>
+                  <th scope="col">Duration</th>
+                  <th scope="col">Enrolled</th>
+                  <th scope="col" class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for course in courses %}
+                  <tr>
+                    <td class="fw-semibold text-primary tabular-nums">{{ course.course_code }}</td>
+                    <td class="fw-semibold">{{ course.course_name }}</td>
+                    <td style="color: var(--sa-on-surface-muted);">{{ course.duration or '—' }}</td>
+                    <td class="tabular-nums">{{ course.enrolled_count }}</td>
+                    <td class="text-end">
+                      <div class="d-inline-flex align-items-center gap-1">
+                        <button type="button"
+                                class="btn btn-sm btn-sa-outline text-primary d-inline-flex align-items-center gap-1"
+                                onclick="openEditCourseModal('{{ course.course_code|e }}', '{{ course.course_name|e }}', '{{ (course.duration or '')|e }}', '{{ url_for('courses.edit_course', course_id=course.course_id) }}')">
+                          <i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-sa-danger d-inline-flex align-items-center gap-1"
+                                onclick="openDeleteCourseModal('{{ course.course_code|e }}', '{{ course.course_name|e }}', '{{ url_for('courses.delete_course', course_id=course.course_id) }}')">
+                          <i class="bi bi-trash3" aria-hidden="true"></i><span>Delete</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="p-5 text-center d-flex flex-column align-items-center gap-2">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+              <i class="bi bi-book fs-4" aria-hidden="true"></i>
+            </div>
+            <h4 class="fw-semibold mb-0" style="font-size: 16px;">No courses added yet</h4>
+            <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">Create your first course to begin enrolling students.</p>
+            <button type="button" class="btn btn-sa-primary px-3" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+              <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add First Course
+            </button>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Assign Course to Student Card -->
+    <div class="col-lg-4">
+      <section class="sa-card sa-card-top-primary p-4 d-flex flex-column gap-3">
+        <div class="d-flex align-items-start gap-2">
+          <span class="sa-kpi-icon" style="width:38px;height:38px;background:var(--sa-primary-container);color:var(--sa-primary);">
+            <i class="bi bi-link-45deg" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h3 class="fw-semibold mb-0" style="font-size: 16px;">Assign Course to Student</h3>
+            <p class="mb-0" style="font-size: 13px; color: var(--sa-on-surface-muted);">Duplicate enrollments are automatically prevented.</p>
+          </div>
+        </div>
+
+        {% if students and courses %}
+          <form method="post" action="{{ url_for('courses.enroll_student') }}" class="d-flex flex-column gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+              <label for="enroll-student" class="form-label fw-semibold">Student</label>
+              <select id="enroll-student" name="student_id" required class="form-select">
+                {% for s in students %}
+                  <option value="{{ s.student_id }}">{{ s.student_code }} — {{ s.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label for="enroll-course" class="form-label fw-semibold">Course(s)</label>
+              <select id="enroll-course" name="course_id" required class="form-select">
+                {% for c in courses %}
+                  <option value="{{ c.course_id }}">{{ c.course_code }} — {{ c.course_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-sa-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-link-45deg" aria-hidden="true"></i>
+              <span>Assign Course</span>
+            </button>
+          </form>
+        {% else %}
+          <p class="mb-0" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+            Add at least one student and one course before creating enrollments.
+          </p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <!-- Active Enrollments Table -->
+  <section class="sa-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: var(--sa-outline-variant) !important;">
+      <div>
+        <h3 class="fw-semibold mb-0" style="font-size: 16px;">Active Enrollments</h3>
+        <div style="font-size: 13px; color: var(--sa-on-surface-muted);">View and manage student course assignments</div>
+      </div>
+      <span class="sa-badge-primary tabular-nums">{{ enrollments|length }} enrollment{{ '' if enrollments|length == 1 else 's' }}</span>
+    </div>
+
+    {% if enrollments %}
+      <div class="table-responsive">
+        <table class="table sa-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Student ID</th>
+              <th scope="col">Student Name</th>
+              <th scope="col">Course</th>
+              <th scope="col">Enrolled On</th>
+              <th scope="col" class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in enrollments %}
+              <tr>
+                <td class="tabular-nums fw-semibold">{{ e.student_code }}</td>
+                <td class="fw-semibold">{{ e.student_name }}</td>
+                <td><span class="sa-badge-primary">{{ e.course_code }} — {{ e.course_name }}</span></td>
+                <td class="tabular-nums" style="color: var(--sa-on-surface-muted);">{{ e.enrolled_at }}</td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('courses.remove_enrollment', enrollment_id=e.enrollment_id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-sa-outline text-danger d-inline-flex align-items-center gap-1">
+                      <i class="bi bi-x-circle" aria-hidden="true"></i><span>Remove</span>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-4 text-center" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+        No student enrollments recorded yet. Use the Assign Course panel above to link students and courses.
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Add Course Modal -->
+  <div class="modal fade" id="addCourseModal" tabindex="-1" aria-labelledby="addCourseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-header border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+          <h2 class="modal-title fw-bold mb-0" id="addCourseModalLabel" style="font-size: 18px;">Add Course</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="post" action="{{ url_for('courses.add_course') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-body d-flex flex-column gap-3">
+            <div>
+              <label for="add-course-code" class="form-label fw-semibold">Course Code *</label>
+              <input id="add-course-code" name="course_code" type="text" required maxlength="20" placeholder="e.g. CS-101" class="form-control">
+            </div>
+            <div>
+              <label for="add-course-name" class="form-label fw-semibold">Course Name *</label>
+              <input id="add-course-name" name="course_name" type="text" required maxlength="120" placeholder="e.g. Data Structures" class="form-control">
+            </div>
+            <div>
+              <label for="add-course-duration" class="form-label fw-semibold">Duration</label>
+              <input id="add-course-duration" name="duration" type="text" maxlength="60" placeholder="e.g. 16 Weeks" class="form-control">
+            </div>
+          </div>
+          <div class="modal-footer bg-light border-top" style="border-color: var(--sa-outline-variant) !important;">
+            <button type="button" class="btn btn-sa-outline px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-sa-primary px-4">Save Course</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Course Modal -->
+  <div class="modal fade" id="editCourseModal" tabindex="-1" aria-labelledby="editCourseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-header border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+          <h2 class="modal-title fw-bold mb-0" id="editCourseModalLabel" style="font-size: 18px;">Edit Course</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="edit-course-form" method="post" action="">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-body d-flex flex-column gap-3">
+            <div>
+              <label for="edit-course-code" class="form-label fw-semibold">Course Code *</label>
+              <input id="edit-course-code" name="course_code" type="text" required maxlength="20" class="form-control">
+            </div>
+            <div>
+              <label for="edit-course-name" class="form-label fw-semibold">Course Name *</label>
+              <input id="edit-course-name" name="course_name" type="text" required maxlength="120" class="form-control">
+            </div>
+            <div>
+              <label for="edit-course-duration" class="form-label fw-semibold">Duration</label>
+              <input id="edit-course-duration" name="duration" type="text" maxlength="60" class="form-control">
+            </div>
+          </div>
+          <div class="modal-footer bg-light border-top" style="border-color: var(--sa-outline-variant) !important;">
+            <button type="button" class="btn btn-sa-outline px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-sa-primary px-4">Update Course</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Course Confirmation Modal -->
+  <div class="modal fade" id="deleteCourseModal" tabindex="-1" aria-labelledby="deleteCourseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-header border-bottom" style="border-color: var(--sa-outline-variant) !important;">
+          <h2 class="modal-title fw-bold mb-0" id="deleteCourseModalLabel" style="font-size: 17px;">Delete Course?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0" style="color: var(--sa-on-surface-muted);">
+            Are you sure you want to delete <strong id="delete-course-label" class="text-dark"></strong>?
+            Courses with existing attendance or marks records cannot be deleted until those records are removed.
+          </p>
+        </div>
+        <div class="modal-footer bg-light border-top" style="border-color: var(--sa-outline-variant) !important;">
+          <button type="button" class="btn btn-sa-outline px-3" data-bs-dismiss="modal">Cancel</button>
+          <form id="delete-course-form" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sa-danger px-3">Delete Course</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openEditCourseModal(code, name, duration, editUrl) {
+    document.getElementById("edit-course-code").value = code;
+    document.getElementById("edit-course-name").value = name;
+    document.getElementById("edit-course-duration").value = duration;
+    document.getElementById("edit-course-form").action = editUrl;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("editCourseModal")).show();
+  }
+
+  function openDeleteCourseModal(code, name, deleteUrl) {
+    document.getElementById("delete-course-label").textContent = `${code} — ${name}`;
+    document.getElementById("delete-course-form").action = deleteUrl;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteCourseModal")).show();
+  }
+</script>
+{% endblock %}

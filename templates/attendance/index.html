@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Attendance — ScholarAdmin{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+  <!-- Vibrant Page Hero -->
+  <section class="sa-hero d-flex align-items-center gap-3">
+    <span class="sa-hero-icon" style="color: var(--sa-success);">
+      <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+    </span>
+    <div>
+      <h2 class="fw-bold mb-1 text-white" style="font-size: 24px;">Daily Attendance &amp; History</h2>
+      <p class="sa-hero-subtitle">Select a course and date to mark Present or Absent. Future dates are not permitted.</p>
+    </div>
+  </section>
+
+  {% if error_alert %}
+    <div role="alert" class="sa-alert-danger p-3 d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+      <span class="fw-semibold">{{ error_alert }}</span>
+    </div>
+  {% endif %}
+
+  <div id="att-date-client-error" role="alert" class="sa-alert-danger p-3 d-flex align-items-center gap-2 d-none">
+    <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+    <span class="fw-semibold">Attendance date cannot be in the future.</span>
+  </div>
+
+  {% if courses %}
+    <!-- Course & Date Filter Bar -->
+    <section class="sa-card sa-card-top-primary p-4">
+      <form method="get" action="{{ url_for('attendance.index') }}" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label for="filter-course" class="form-label fw-semibold">Course</label>
+          <select id="filter-course" name="course_id" class="form-select">
+            {% for c in courses %}
+              <option value="{{ c.course_id }}" {% if selected_course and c.course_id == selected_course.course_id %}selected{% endif %}>
+                {{ c.course_code }} — {{ c.course_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label for="att-date" class="form-label fw-semibold">Date</label>
+          <input id="att-date" name="date" type="date" value="{{ selected_date }}" max="{{ today_iso }}" class="form-control tabular-nums">
+        </div>
+
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-sa-outline w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            <span>Load Roster</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Marking Table -->
+    <section class="sa-card overflow-hidden">
+      <div class="px-4 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="border-color: var(--sa-outline-variant) !important;">
+        <div>
+          <h3 class="fw-semibold mb-0" style="font-size: 16px;">
+            Enrolled Students — {{ selected_course.course_code }} {{ selected_course.course_name }}
+          </h3>
+          <div class="tabular-nums" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+            Attendance date: {{ selected_date }}
+          </div>
+        </div>
+        <span class="sa-badge-primary tabular-nums">{{ enrolled_rows|length }} enrolled</span>
+      </div>
+
+      {% if enrolled_rows %}
+        <form id="attendance-save-form" method="post" action="{{ url_for('attendance.index') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="course_id" value="{{ selected_course.course_id }}">
+          <input type="hidden" name="date" value="{{ selected_date }}">
+
+          <div class="table-responsive">
+            <table class="table sa-table align-middle">
+              <thead>
+                <tr>
+                  <th scope="col">Student ID</th>
+                  <th scope="col">Full Name</th>
+                  <th scope="col">Status ({{ selected_date }})</th>
+                  <th scope="col">History (Present / Total)</th>
+                  <th scope="col">Percentage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in enrolled_rows %}
+                  {% set chosen = row.selected_status or 'Present' %}
+                  <tr>
+                    <td class="tabular-nums fw-semibold text-primary">{{ row.student_code }}</td>
+                    <td class="fw-semibold">{{ row.name }}</td>
+                    <td>
+                      <div class="d-inline-flex align-items-center gap-1" role="group" aria-label="Attendance for {{ row.name }}">
+                        <input type="radio" class="btn-check" name="status_{{ row.enrollment_id }}"
+                               id="present_{{ row.enrollment_id }}" value="Present" autocomplete="off"
+                               {% if chosen == 'Present' %}checked{% endif %}>
+                        <label class="sa-att-pill-present" for="present_{{ row.enrollment_id }}">
+                          <i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>Present</span>
+                        </label>
+
+                        <input type="radio" class="btn-check" name="status_{{ row.enrollment_id }}"
+                               id="absent_{{ row.enrollment_id }}" value="Absent" autocomplete="off"
+                               {% if chosen == 'Absent' %}checked{% endif %}>
+                        <label class="sa-att-pill-absent" for="absent_{{ row.enrollment_id }}">
+                          <i class="bi bi-x-circle-fill" aria-hidden="true"></i><span>Absent</span>
+                        </label>
+                      </div>
+                    </td>
+                    <td class="tabular-nums">
+                      {{ row.present_days }} / {{ row.recorded_days }} day{{ '' if row.recorded_days == 1 else 's' }}
+                    </td>
+                    <td class="tabular-nums fw-bold">
+                      {% if row.percentage is none %}
+                        <span style="color: var(--sa-on-surface-muted);">N/A</span>
+                      {% elif row.percentage >= 75 %}
+                        <span style="color: var(--sa-success);">{{ "%.1f"|format(row.percentage) }}%</span>
+                      {% else %}
+                        <span style="color: var(--sa-danger);">{{ "%.1f"|format(row.percentage) }}%</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-3 bg-light border-top d-flex justify-content-end" style="border-color: var(--sa-outline-variant) !important;">
+            <button type="submit" class="btn btn-sa-primary px-4 d-inline-flex align-items-center gap-2">
+              <i class="bi bi-check2-all" aria-hidden="true"></i>
+              <span>Save Attendance</span>
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <div class="p-5 text-center d-flex flex-column align-items-center gap-2">
+          <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+            <i class="bi bi-people fs-4" aria-hidden="true"></i>
+          </div>
+          <h4 class="fw-semibold mb-0" style="font-size: 16px;">No students enrolled in {{ selected_course.course_code }}</h4>
+          <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">Assign students to this course first to mark daily attendance.</p>
+          <a href="{{ url_for('courses.list_courses') }}" class="btn btn-sa-primary px-3">Assign Students</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Recorded Date History -->
+    <section class="sa-card overflow-hidden">
+      <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: var(--sa-outline-variant) !important;">
+        <h3 class="fw-semibold mb-0" style="font-size: 16px;">Saved Attendance Dates — {{ selected_course.course_code }}</h3>
+        <span style="font-size: 13px; color: var(--sa-on-surface-muted);">Click a date to edit saved entries</span>
+      </div>
+      {% if history_rows %}
+        <div class="table-responsive">
+          <table class="table sa-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Present</th>
+                <th scope="col">Absent</th>
+                <th scope="col">Total Marked</th>
+                <th scope="col" class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in history_rows %}
+                <tr>
+                  <td class="tabular-nums fw-semibold">{{ h.date }}</td>
+                  <td><span class="sa-badge-success tabular-nums">{{ h.present_count }} Present</span></td>
+                  <td><span class="sa-badge-danger tabular-nums">{{ h.absent_count }} Absent</span></td>
+                  <td class="tabular-nums">{{ h.total_marked }}</td>
+                  <td class="text-end">
+                    <a href="{{ url_for('attendance.index', course_id=selected_course.course_id, date=h.date) }}"
+                       class="btn btn-sm btn-sa-outline text-primary">
+                      Edit Date
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4 text-center" style="font-size: 13px; color: var(--sa-on-surface-muted);">
+          No attendance sessions have been saved for {{ selected_course.course_code }} yet.
+        </div>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="sa-card p-5 text-center d-flex flex-column align-items-center gap-2">
+      <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width:48px;height:48px;background:var(--sa-surface-subtle);color:var(--sa-primary);">
+        <i class="bi bi-book fs-4" aria-hidden="true"></i>
+      </div>
+      <h3 class="fw-semibold mb-0" style="font-size: 16px;">No courses available</h3>
+      <p class="mb-2" style="font-size: 13px; color: var(--sa-on-surface-muted);">Add a course and enroll students before marking attendance.</p>
+      <a href="{{ url_for('courses.list_courses') }}" class="btn btn-sa-primary px-3">Go to Courses</a>
+    </section>
+  {% endif %}
+{% endblock %}

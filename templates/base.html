@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ScholarAdmin — Student Management System{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D4ED8'/%3E%3Cpath d='M32 16L10 26l22 10 22-10-22-10zm-14 15.5V41c0 4.5 6.3 8 14 8s14-3.5 14-8v-9.5l-14 6.4-14-6.4z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+  <div class="sa-shell">
+    <!-- Persistent Desktop Sidebar -->
+    <aside class="sa-sidebar d-none d-lg-flex flex-column justify-content-between">
+      <div>
+        <div class="sa-sidebar-header d-flex align-items-center gap-2">
+          <span class="sa-brand-icon">
+            <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+          </span>
+          <div>
+            <div class="fw-bold text-white" style="font-size: 16px;">ScholarAdmin</div>
+            <div style="font-size: 12px; color: var(--sa-primary-container);">Academic Portal</div>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="p-3 d-flex flex-column gap-1">
+          <a href="{{ url_for('dashboard.index') }}" class="sa-nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="{{ url_for('students.list_students') }}" class="sa-nav-link {% if active_page == 'students' %}active{% endif %}">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span>Students</span>
+          </a>
+          <a href="{{ url_for('courses.list_courses') }}" class="sa-nav-link {% if active_page == 'courses' %}active{% endif %}">
+            <i class="bi bi-book" aria-hidden="true"></i>
+            <span>Courses</span>
+          </a>
+          <a href="{{ url_for('attendance.index') }}" class="sa-nav-link {% if active_page == 'attendance' %}active{% endif %}">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+            <span>Attendance</span>
+          </a>
+          <a href="{{ url_for('marks.index') }}" class="sa-nav-link {% if active_page == 'marks' %}active{% endif %}">
+            <i class="bi bi-award" aria-hidden="true"></i>
+            <span>Marks</span>
+          </a>
+          <a href="{{ url_for('reports.index') }}" class="sa-nav-link {% if active_page == 'reports' %}active{% endif %}">
+            <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
+            <span>Reports</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3" style="border-top: 1px solid rgba(255,255,255,0.15);">
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="sa-nav-link sa-logout-btn">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            <span>Logout</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Mobile & Tablet Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-start sa-offcanvas-sidebar" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavDrawerLabel">
+      <div class="offcanvas-header sa-sidebar-header justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <span class="sa-brand-icon" style="width:32px;height:32px;">
+            <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+          </span>
+          <span class="fw-bold text-white" id="mobileNavDrawerLabel">ScholarAdmin</span>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+      <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
+        <nav aria-label="Mobile navigation" class="d-flex flex-column gap-1">
+          <a href="{{ url_for('dashboard.index') }}" class="sa-nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2" aria-hidden="true"></i><span>Dashboard</span>
+          </a>
+          <a href="{{ url_for('students.list_students') }}" class="sa-nav-link {% if active_page == 'students' %}active{% endif %}">
+            <i class="bi bi-people" aria-hidden="true"></i><span>Students</span>
+          </a>
+          <a href="{{ url_for('courses.list_courses') }}" class="sa-nav-link {% if active_page == 'courses' %}active{% endif %}">
+            <i class="bi bi-book" aria-hidden="true"></i><span>Courses</span>
+          </a>
+          <a href="{{ url_for('attendance.index') }}" class="sa-nav-link {% if active_page == 'attendance' %}active{% endif %}">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i><span>Attendance</span>
+          </a>
+          <a href="{{ url_for('marks.index') }}" class="sa-nav-link {% if active_page == 'marks' %}active{% endif %}">
+            <i class="bi bi-award" aria-hidden="true"></i><span>Marks</span>
+          </a>
+          <a href="{{ url_for('reports.index') }}" class="sa-nav-link {% if active_page == 'reports' %}active{% endif %}">
+            <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Reports</span>
+          </a>
+        </nav>
+
+        <div class="pt-3" style="border-top: 1px solid rgba(255,255,255,0.15);">
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="sa-nav-link sa-logout-btn">
+              <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-grow-1 d-flex flex-column min-w-0">
+      <header class="sa-topbar px-3 px-lg-4 d-flex align-items-center justify-content-between gap-3 shadow-sm">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sa-outline d-lg-none px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavDrawer" aria-controls="mobileNavDrawer" aria-label="Open navigation menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <h1 class="mb-0 fw-bold" style="font-size: 20px;">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+
+        <div class="sa-admin-pill d-inline-flex align-items-center gap-2">
+          <i class="bi bi-person-circle" style="color: var(--sa-primary);" aria-hidden="true"></i>
+          <span>{{ session.get('admin_full_name', 'Administrator') }}</span>
+        </div>
+      </header>
+
+      <main class="p-3 p-lg-4 container-xl flex-grow-1 d-flex flex-column gap-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="d-flex flex-column gap-2">
+              {% for category, message in messages %}
+                {% set is_err = category in ('danger', 'error') %}
+                <div class="alert {{ 'sa-alert-danger' if is_err else 'sa-alert-success' }} alert-dismissible fade show d-flex align-items-center gap-2 mb-0 py-2 px-3" role="{{ 'alert' if is_err else 'status' }}">
+                  <i class="bi {{ 'bi-exclamation-triangle-fill text-danger' if is_err else 'bi-check-circle-fill text-success' }}" aria-hidden="true"></i>
+                  <span class="fw-semibold flex-grow-1">{{ message }}</span>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
